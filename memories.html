@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<nav>
+<a href="index.html">🏠</a>
+<a href="memories.html">📸</a>
+<a href="messages.html">💌</a>
+<a href="surprise.html">🎁</a>
+</nav>
+
+<h2>ذكرياتنا ❤️</h2>
+
+<input type="file" id="upload"><br><br>
+<input type="text" id="text" placeholder="اكتب ذكرى">
+<button onclick="addMemory()">إضافة</button>
+
+<div id="gallery"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-app.js";
+import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-storage.js";
+import { getDatabase, ref as dbRef, push, onValue } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-database.js";
+
+const firebaseConfig = {
+  // حط بياناتك
+};
+
+const app = initializeApp(firebaseConfig);
+const storage = getStorage(app);
+const db = getDatabase(app);
+
+window.addMemory = async () => {
+    const file = document.getElementById("upload").files[0];
+    const text = document.getElementById("text").value;
+
+    let url="";
+
+    if(file){
+        const storageRef = ref(storage,'images/'+file.name);
+        await uploadBytes(storageRef,file);
+        url = await getDownloadURL(storageRef);
+    }
+
+    push(dbRef(db,"memories"),{
+        text:text,
+        image:url
+    });
+};
+
+onValue(dbRef(db,"memories"),(snap)=>{
+    document.getElementById("gallery").innerHTML="";
+    snap.forEach((c)=>{
+        let d=c.val();
+        document.getElementById("gallery").innerHTML += `
+        <div class="card">
+        <p>${d.text}</p>
+        ${d.image?`<img src="${d.image}">`:""}
+        </div>`;
+    });
+});
+</script>
+
+</body>
+</html>
